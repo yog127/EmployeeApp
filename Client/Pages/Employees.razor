@@ -1,0 +1,148 @@
+﻿@page "/employees"
+@using EmployeeApp.Shared.Models
+@using EmployeeApp.Shared.Commands
+@using CreateCmd = EmployeeApp.Shared.Commands.CreateEmployee
+@using UpdateCmd = EmployeeApp.Shared.Commands.UpdateEmployee
+@inject HttpClient Http
+
+<h3>Employees</h3>
+
+@if (mode == "list")
+{
+    <button class="btn btn-primary mb-3" @onclick="ShowCreateForm">Add Employee</button>
+
+    @if (employees is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>Name</th>
+                    <th>Position</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var emp in employees)
+                {
+                    <tr>
+                        <td>@emp.Id</td>
+                        <td>@emp.Name</td>
+                        <td>@emp.Position</td>
+                        <td>
+                            <button class="btn btn-secondary btn-sm" @onclick="@(() => ShowEditForm(emp.Id))">Edit</button>
+                            <button class="btn btn-danger btn-sm" @onclick="@(() => Delete(emp.Id))">Delete</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+else if (mode == "create")
+{
+    <h4>Add Employee</h4>
+    <EditForm Model="@newEmployee" OnValidSubmit="CreateEmployeeAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <div class="mb-2">
+            <label>Name</label>
+            <InputText class="form-control" @bind-Value="newEmployee.Name" />
+        </div>
+        <div class="mb-2">
+            <label>Position</label>
+            <InputText class="form-control" @bind-Value="newEmployee.Position" />
+        </div>
+        <button class="btn btn-primary" type="submit">Save</button>
+        <button class="btn btn-secondary ms-2" @onclick="Cancel">Cancel</button>
+    </EditForm>
+}
+else if (mode == "edit" && editEmployee is not null)
+{
+    <h4>Edit Employee</h4>
+    <EditForm Model="@editEmployee" OnValidSubmit="UpdateEmployeeAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <div class="mb-2">
+            <label>Name</label>
+            <InputText class="form-control" @bind-Value="editEmployee.Name" />
+        </div>
+        <div class="mb-2">
+            <label>Position</label>
+            <InputText class="form-control" @bind-Value="editEmployee.Position" />
+        </div>
+        <button class="btn btn-primary" type="submit">Update</button>
+        <button class="btn btn-secondary ms-2" @onclick="Cancel">Cancel</button>
+    </EditForm>
+}
+
+@code {
+
+    List<EmployeeDto>? employees;
+    CreateCmd newEmployee = new();
+    UpdateCmd? editEmployee;
+
+   
+    string mode = "list"; 
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEmployees();
+    }
+
+    async Task LoadEmployees()
+    {
+        employees = await Http.GetFromJsonAsync<List<EmployeeDto>>("api/employee");
+    }
+
+    void ShowCreateForm()
+    {
+        newEmployee = new();
+        mode = "create";
+    }
+
+    async Task CreateEmployeeAsync()
+    {
+        var resp = await Http.PostAsJsonAsync("api/employee", newEmployee);
+        if (resp.IsSuccessStatusCode)
+        {
+            await LoadEmployees();
+            mode = "list";
+        }
+    }
+
+    async Task ShowEditForm(int id)
+    {
+        var dto = await Http.GetFromJsonAsync<EmployeeDto>($"api/employee/{id}");
+        if (dto is not null)
+        {
+            editEmployee = new UpdateCmd { Id = dto.Id, Name = dto.Name, Position = dto.Position };
+            mode = "edit";
+        }
+    }
+
+    async Task UpdateEmployeeAsync()
+    {
+        var resp = await Http.PutAsJsonAsync($"api/employee/{editEmployee!.Id}", editEmployee);
+        if (resp.IsSuccessStatusCode)
+        {
+            await LoadEmployees();
+            mode = "list";
+        }
+    }
+
+    async Task Delete(int id)
+    {
+        var resp = await Http.DeleteAsync($"api/employee/{id}");
+        if (resp.IsSuccessStatusCode)
+        {
+            await LoadEmployees();
+        }
+    }
+
+    void Cancel() => mode = "list";
+}

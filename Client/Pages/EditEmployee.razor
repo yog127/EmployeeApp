@@ -1,0 +1,66 @@
+﻿@* @page "/employees/edit/{Id:int}"
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<h3>Edit Employee</h3>
+
+@if (employee is null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <EditForm Model="@employee" OnValidSubmit="@HandleValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label class="form-label">Name</label>
+            <InputText class="form-control" @bind-Value="employee.Name" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Position</label>
+            <InputText class="form-control" @bind-Value="employee.Position" />
+        </div>
+
+        <button class="btn btn-primary" type="submit">Update</button>
+        <button class="btn btn-secondary ms-2" @onclick="Cancel">Cancel</button>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    // From EmployeeApp.Shared.Commands
+    UpdateEmployee? employee;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var dto = await Http.GetFromJsonAsync<EmployeeDto>($"api/employee/{Id}");
+        if (dto != null)
+        {
+            employee = new UpdateEmployee
+            {
+                Id = dto.Id,
+                Name = dto.Name,
+                Position = dto.Position
+            };
+        }
+    }
+
+    async Task HandleValidSubmit()
+    {
+        var response = await Http.PutAsJsonAsync($"api/employee/{employee!.Id}", employee);
+        if (response.IsSuccessStatusCode)
+        {
+            Nav.NavigateTo("/employees");
+        }
+        else
+        {
+            Console.WriteLine($"Update failed: {response.StatusCode}");
+        }
+    }
+
+    void Cancel() => Nav.NavigateTo("/employees");
+} *@

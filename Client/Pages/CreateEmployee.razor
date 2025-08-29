@@ -1,0 +1,45 @@
+﻿@* @page "/employees/create"
+@using MediatR
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<h3>Add Employee</h3>
+
+<EditForm Model="@employee" OnValidSubmit="@HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div">
+        <label>Name</label>
+        <InputText class="form-control" @bind-Value="employee.Name" />
+    </div>
+
+    <div">
+        <label>Position</label>
+        <InputText class="form-control" @bind-Value="employee.Position" />
+    </div>
+
+    <button class="btn btn-primary" type="submit">Save</button>
+    <button class="btn btn-secondary ms-2" @onclick="Cancel">Cancel</button>
+</EditForm>
+
+@code {
+    // From EmployeeApp.Shared.Commands
+    CreateEmployee employee = new();
+
+    async Task HandleValidSubmit()
+    {
+        var response = await Http.PostAsJsonAsync("api/employee", employee);
+        if (response.IsSuccessStatusCode)
+        {
+            Nav.NavigateTo("/employees");
+        }
+        else
+        {
+            // optional: handle error
+            Console.WriteLine($"Create failed: {response.StatusCode}");
+        }
+    }
+
+    void Cancel() => Nav.NavigateTo("/employees");
+} *@
